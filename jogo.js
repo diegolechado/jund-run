@@ -20,37 +20,38 @@ if(!window.THREE){falha('A biblioteca 3D não carregou. Verifique a conexão e r
 let renderer;try{renderer=new THREE.WebGLRenderer({canvas:$('view'),antialias:true,powerPreference:'high-performance'})}catch(e){falha('Este navegador não conseguiu iniciar o 3D (WebGL). Ative a aceleração de hardware ou tente outro navegador.');throw e}
 const LEVE=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 let nitidez=min(devicePixelRatio,LEVE?1.5:2);
-renderer.setPixelRatio(nitidez);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
-const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.4,24000);scene.fog=new THREE.FogExp2(0xb9cde0,.000105);
-const sun=new THREE.DirectionalLight(0xfff0d8,2.5);sun.castShadow=true;sun.shadow.mapSize.setScalar(LEVE?2048:4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:1,far:420});scene.add(sun,sun.target);
-let ceu,car,ghost;
+renderer.setPixelRatio(nitidez);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.CustomToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(60,1,.4,24000);scene.fog=new THREE.FogExp2(HORIZONTE,.00014);
+const sun=new THREE.DirectionalLight(0xfff1d6,.78);sun.castShadow=true;sun.shadow.mapSize.setScalar(LEVE?2048:4096);sun.shadow.bias=-.0004;sun.shadow.normalBias=.05;Object.assign(sun.shadow.camera,{left:-85,right:85,top:85,bottom:-85,near:1,far:420});scene.add(sun,sun.target,new THREE.HemisphereLight(0xd6e6ff,0xc3c6d6,.85));
+let ceu,car,ghost,fumaca;
 
 /* ---------- Carga ---------- */
-const TX=['asfalto','calcada','telha','tijolo','reboco','grama'].flatMap(n=>[n,n+'_n']);let feito=0;const TOT=TX.length+2,passo=t=>{feito++;$('barra').firstChild.style.width=feito/TOT*88+'%';if(t)$('etapa').textContent=t};
+const TX={asfalto:[24,.3,'#d3d6e0'],calcada:[96,.4,'#e3dccf'],telha:[128,.75],tijolo:[128,.75],reboco:[16,.4],grama:[24,.25,'#86ad55']},NT=Object.keys(TX);let feito=0;const TOT=NT.length+1,passo=t=>{feito++;$('barra').firstChild.style.width=feito/TOT*88+'%';if(t)$('etapa').textContent=t};
 const tl=new THREE.TextureLoader(),tex=n=>new Promise((ok,no)=>tl.load('assets/'+n+'.jpg',t=>{passo();ok(t)},0,()=>no(Error('textura '+n))));
 const respira=()=>new Promise(r=>setTimeout(r,30));
 async function carrega(){
-  const[c,sk,...t]=await Promise.all([fetch('assets/cidade.json').then(r=>{if(!r.ok)throw Error('mapa');return r.json()}).then(j=>{passo('Mapa carregado');return j}),
-    tex('ceu'),...TX.map(tex)]);
+  const[c,...t]=await Promise.all([fetch('assets/cidade.json').then(r=>{if(!r.ok)throw Error('mapa');return r.json()}).then(j=>{passo('Mapa carregado');return j}),
+    ...NT.map(tex)]);
   await Promise.race([document.fonts.load('800 40px Overpass').catch(()=>0),new Promise(r=>setTimeout(r,1500))]);
   $('etapa').textContent='Construindo ruas e prédios';await respira();
-  sk.encoding=THREE.sRGBEncoding;sk.minFilter=THREE.LinearFilter;sk.generateMipmaps=false;
-  // o sol da foto fica a 60% da largura; gira o céu para casar com a luz
-  const az=atan2(SOL.x,SOL.z);ceu=new THREE.Mesh(new THREE.SphereGeometry(20000,64,24,0,2*PI,0,PI/2).scale(-1,1,1),new THREE.MeshBasicMaterial({map:sk,fog:false,toneMapped:false,depthWrite:false,side:THREE.DoubleSide}));
-  const chao=new THREE.Mesh(new THREE.CylinderGeometry(20000,20000,3000,48,1,true).translate(0,-1500,0),new THREE.MeshBasicMaterial({color:new THREE.Color(0xc4d6e6).convertSRGBToLinear(),fog:false,toneMapped:false,side:THREE.BackSide}));
+  // o sol pintado fica a 60% da largura; gira o céu para casar com a luz
+  const az=atan2(SOL.x,SOL.z);ceu=new THREE.Mesh(new THREE.SphereGeometry(20000,64,24,0,2*PI,0,PI/2).scale(-1,1,1),new THREE.MeshBasicMaterial({map:pintaCeu(),fog:false,toneMapped:false,depthWrite:false,side:THREE.DoubleSide}));
+  const chao=new THREE.Mesh(new THREE.CylinderGeometry(20000,20000,3000,48,1,true).translate(0,-1500,0),new THREE.MeshBasicMaterial({color:new THREE.Color(HORIZONTE).convertSRGBToLinear(),fog:false,toneMapped:false,side:THREE.BackSide}));
   // direção do pixel u=.6 na esfera espelhada: x=cos(2πu), z=sin(2πu)
   const u=.6*2*PI;ceu.rotation.y=az-atan2(cos(u),sin(u));ceu.renderOrder=-2;ceu.add(chao);scene.add(ceu);
-  const pm=new THREE.PMREMGenerator(renderer),es=new THREE.Scene(),e1=ceu.clone();e1.scale.setScalar(.004);es.add(e1);const pi=new THREE.Mesh(new THREE.CircleGeometry(70,24),new THREE.MeshBasicMaterial({color:0x6f6b64,side:THREE.DoubleSide}));pi.rotation.x=PI/2;pi.position.y=-3;es.add(pi);scene.environment=pm.fromScene(es,.02,.1,200).texture;
-  prepara(c);constroi(scene,Object.fromEntries(TX.map((n,i)=>[n,t[i]])),min(8,renderer.capabilities.getMaxAnisotropy()));
-  montaCarro();$('barra').firstChild.style.width='100%';
+  prepara(c);// os relevos (_n) vão vazios: o estilo de desenho não usa
+  constroi(scene,Object.fromEntries(NT.flatMap((n,i)=>[[n,simplifica(t[i],...TX[n])],[n+'_n',new THREE.Texture()]])),min(8,renderer.capabilities.getMaxAnisotropy()));
+  montaCarro();car.luz=desenha(scene)(car.luz);contorna(car);fumaca=new Fumaca(scene);$('barra').firstChild.style.width='100%';
 }
 function montaCarro(){
-  const up=fazUp(),fm=new THREE.MeshStandardMaterial({color:0xdfeaff,transparent:true,opacity:.22,depthWrite:false,roughness:.4});
-  const molde=fant=>{const r=fant?up.raiz.clone(true):up.raiz,g=new THREE.Group(),rodas=[];
+  const kombi=fazKombi(),fm=new THREE.MeshStandardMaterial({color:0xdfeaff,transparent:true,opacity:.22,depthWrite:false,roughness:.4});
+  const molde=fant=>{const r=fant?kombi.raiz.clone(true):kombi.raiz,g=new THREE.Group(),rodas=[];
     r.traverse(o=>{if(/^Wheel(Front|Rear)[LR]$/.test(o.name)){o.rotation.order='YXZ';rodas.push({o,f:/Front/.test(o.name)})}if(!o.isMesh)return;o.castShadow=!fant;o.receiveShadow=!fant;if(fant)o.material=fm});
-    if(!fant){const s=document.createElement('canvas');s.width=s.height=128;const x=s.getContext('2d'),k=x.createRadialGradient(64,64,10,64,64,64);k.addColorStop(0,'#000d');k.addColorStop(.6,'#0009');k.addColorStop(1,'#0000');x.fillStyle=k;x.fillRect(0,0,128,128);const p=new THREE.Mesh(new THREE.PlaneGeometry(2.3,4.5).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(s),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));p.position.y=.035;g.add(p)}
-    g.add(r);g.rodas=rodas;g.luz=up.luz;g.rotation.order='YXZ';scene.add(g);return g};
+    if(!fant){const s=document.createElement('canvas');s.width=s.height=128;const x=s.getContext('2d'),k=x.createRadialGradient(64,64,10,64,64,64);k.addColorStop(0,'#000d');k.addColorStop(.6,'#0009');k.addColorStop(1,'#0000');x.fillStyle=k;x.fillRect(0,0,128,128);const p=new THREE.Mesh(new THREE.PlaneGeometry(2.4,4.9).rotateX(-PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(s),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-6}));p.position.y=.035;g.add(p)}
+    g.add(r);g.rodas=rodas;g.luz=kombi.luz;g.rotation.order='YXZ';scene.add(g);return g};
   ghost=molde(true);car=molde();ghost.visible=false;
+  // a carroceria balança separada das rodas, em torno de um ponto a 30 cm do chão
+  const r=kombi.raiz,c=new THREE.Group(),d=new THREE.Group();c.position.y=.3;d.position.y=-.3;for(const o of[...r.children])if(!/^Wheel/.test(o.name))d.add(o);c.add(d);r.add(c);car.corpo=c;
 }
 
 /* ---------- Estado e física ---------- */
@@ -70,7 +71,7 @@ function step(dt,k){
   if(k.down)vf=vf>.3?max(0,vf-CAR.brake*k.down*dt):max(-CAR.reverse,vf-7*dt);
   if(k.hand)vf-=clamp(vf,-1,1)*8*dt;if(!k.up&&!k.down)vf*=exp(-.3*dt);if(calc)vf*=exp(-CAR.kerbDrag*dt);
   const tg=T[S.i];if(k.up||abs(vf)>1)vf-=6*tg.g*(fx*tg.x+fz*tg.z)*dt;
-  S.slip=vl;vl*=exp(-(k.hand?CAR.driftGrip:CAR.grip)*dt);S.vx=fx*vf-fz*vl;S.vz=fz*vf+fx*vl;S.vf=vf;S.x+=S.vx*dt;S.z+=S.vz*dt;S.giro+=vf*dt/.292;
+  S.slip=vl;vl*=exp(-(k.hand?CAR.driftGrip:CAR.grip)*dt);S.vx=fx*vf-fz*vl;S.vz=fz*vf+fx*vl;S.vf=vf;S.x+=S.vx*dt;S.z+=S.vz*dt;S.giro+=vf*dt/.33;
   let bi=S.i,bd=1e9;for(let d=-7;d<=7;d++){const j=wrap(S.i+d),q=(P[j].x-S.x)**2+(P[j].z-S.z)**2;if(q<bd){bd=q;bi=j}}
   let dp=bi-S.i;if(dp>N/2)dp-=N;if(dp<-N/2)dp+=N;S.prog+=dp;S.i=bi;
   const p=P[bi],t=T[bi],ex=S.x-p.x,ez=S.z-p.z,al=ex*t.x+ez*t.z;S.off=-ex*t.z+ez*t.x;const lim=p.w-.86+(p.gap[S.off>0?1:-1]?.9:FOLGA);
@@ -110,20 +111,31 @@ function painel(){
   mc.clearRect(0,0,248,380);mc.drawImage(mfundo,0,0);const dot=(x,z,c)=>{mc.fillStyle=c;mc.strokeStyle='#1d2b66';mc.lineWidth=4;mc.beginPath();mc.arc(...mp(x,z),11,0,7);mc.fill();mc.stroke()};if(ghost.visible)dot(ghost.position.x,ghost.position.z,'#aebcf0');dot(S.x,S.z,'#ff4b3a');
 }
 
+/* ---------- Balanço da carroceria: só visual ---------- */
+const mola={arf:[0,0],rol:[0,0],alt:[0,0]};let vfA=0;
+function balanca(dt){
+  if(calm||dt<=0)return;const a=clamp((S.vf-vfA)/dt,-26,26);vfA=S.vf;if(snap||mode=='menu'){for(const k in mola)mola[k]=[0,0];fumaca.limpa()}
+  const vai=(k,alvo)=>{const m=mola[k];m[1]+=((alvo-m[0])*150-m[1]*12)*dt;m[0]+=m[1]*dt;return m[0]},c=car.corpo;
+  c.rotation.x=clamp(vai('arf',-a*.0014),-.045,.045);c.rotation.z=clamp(vai('rol',-S.steer*clamp(S.vf/20,-1,1)*.04),-.06,.06);
+  const y=clamp(vai('alt',-abs(a)*.002),-.07,.05);c.scale.set(1-y*.35,1+y,1-y*.35);
+  fumaca.passo(dt,(mode=='race'||mode=='tour')&&abs(S.slip)>3&&abs(S.vf)>3,S);
+}
+
 /* ---------- Câmera e desenho ---------- */
 let cy=0,ch=0,snap=true,acc=0,last=0,frame=0,tm=0;
 function render(dt){
   tm+=dt;const t=T[S.i],roll=clamp(S.slip*.01,-.06,.06),pitch=-Math.atan(t.g)*(sin(S.h)*t.x+cos(S.h)*t.z);car.position.set(S.x,S.y,S.z);car.rotation.set(pitch,S.h,roll);
   car.rodas.forEach(r=>r.o.rotation.set(S.giro,r.f?-S.steer*.45:0,0));car.luz.emissiveIntensity=key.down&&mode=='race'?2:.25;
+  balanca(dt);
   ghost.visible=false;if(mode=='race'&&S.running&&bestRun){const f=S.t*10,i=floor(f),a=bestRun[i],b=bestRun[i+1];if(a&&b){const u=f-i;ghost.position.set(lerp(a[0],b[0],u),lerp(a[1],b[1],u),lerp(a[2],b[2],u));ghost.rotation.y=a[3]+atan2(sin(b[3]-a[3]),cos(b[3]-a[3]))*u;ghost.visible=hypot(ghost.position.x-S.x,ghost.position.z-S.z)>4}}
   let fov;
   if(mode=='menu'){ // retrato do carro com a Catedral ao fundo
-    const a=calm?0:sin(tm*.12)*.07,b=CID.marcos.catedral,dx=b[0]-S.x,dz=b[1]-S.z,l=hypot(dx,dz),ux=dx/l,uz=dz/l,x=S.x-(ux*cos(a)-uz*sin(a))*7.6,z=S.z-(uz*cos(a)+ux*sin(a))*7.6;cam.position.set(x,max(S.y+1.25,H(x,z)+1),z);cam.lookAt(S.x+ux*20,S.y+5.3,S.z+uz*20);fov=innerWidth>innerHeight?52:66;
+    const a=calm?0:sin(tm*.12)*.07,b=CID.marcos.catedral,dx=b[0]-S.x,dz=b[1]-S.z,l=hypot(dx,dz),ux=dx/l,uz=dz/l,x=S.x-(ux*cos(a)-uz*sin(a))*8.6,z=S.z-(uz*cos(a)+ux*sin(a))*8.6;cam.position.set(x,max(S.y+1.5,H(x,z)+1),z);cam.lookAt(S.x+ux*20,S.y+5.3,S.z+uz*20);fov=innerWidth>innerHeight?52:66;
     innerWidth>760?cam.setViewOffset(innerWidth,innerHeight,-innerWidth*.2,0,innerWidth,innerHeight):cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*.22,innerWidth,innerHeight);snap=true;
   }else{
-    if(cam.view&&cam.view.enabled)cam.clearViewOffset();const e=snap?1:1-exp(-dt*5.5);ch+=atan2(sin(S.h-ch),cos(S.h-ch))*e;const R=5.9;let x=S.x-sin(ch)*R,z=S.z-cos(ch)*R;
+    if(cam.view&&cam.view.enabled)cam.clearViewOffset();const e=snap?1:1-exp(-dt*5.5);ch+=atan2(sin(S.h-ch),cos(S.h-ch))*e;const R=7;let x=S.x-sin(ch)*R,z=S.z-cos(ch)*R;
     const[d,k]=perto(x,z,40);if(k>=0){const o=-(x-P[k].x)*T[k].z+(z-P[k].z)*T[k].x,m=P[k].w+1.7;if(abs(o)>m){const c=(abs(o)-m)*Math.sign(o);x+=T[k].z*c;z-=T[k].x*c}}
-    const g=max(S.y+2.15,H(x,z)+1.1);cy=snap?g:lerp(cy,g,1-exp(-dt*9));snap=false;cam.position.set(x,cy,z);cam.lookAt(S.x+sin(ch)*7,S.y+1.15+t.g*(sin(ch)*t.x+cos(ch)*t.z)*5,S.z+cos(ch)*7);fov=58+clamp(S.vf,0,54)*.3;
+    const g=max(S.y+2.75,H(x,z)+1.1);cy=snap?g:lerp(cy,g,1-exp(-dt*9));snap=false;cam.position.set(x,cy,z);cam.lookAt(S.x+sin(ch)*7,S.y+1.35+t.g*(sin(ch)*t.x+cos(ch)*t.z)*5,S.z+cos(ch)*7);fov=58+clamp(S.vf,0,54)*.3;
   }
   if(abs(fov-cam.fov)>.05){cam.fov=fov;cam.updateProjectionMatrix()}
   ceu.position.set(cam.position.x,cam.position.y-60,cam.position.z);const fx=mode=='menu'?0:sin(S.h)*48,fz=mode=='menu'?0:cos(S.h)*48,b=CID.marcos.catedral,q=170/sun.shadow.mapSize.x*8,X=mode=='menu'?(S.x+b[0])/2:S.x+fx,Z=mode=='menu'?(S.z+b[1])/2:S.z+fz;sun.target.position.set(round(X/q)*q,S.y,round(Z/q)*q);sun.position.copy(sun.target.position).addScaledVector(SOL,200);

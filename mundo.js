@@ -77,7 +77,12 @@ function constroi(cena,tx,maxAni){
 
   { // terreno local, horizonte e serra
     const r=CID.relevo,C=8,W=floor((r.w-1)*r.c/C),A=floor((r.h-1)*r.c/C),m=new Malha();
-    for(let j=0;j<=A;j++)for(let i=0;i<=W;i++){const x=r.x+i*C,z=r.z+j*C,d=RIO.length?drio(x,z):99,t=ruido(x,z);m.v(V(x,H(x,z)-.32-(d<12?6:0),z),x/5,z/5,new THREE.Color(.62+t*.3,.62+t*.25,.55+t*.2));if(i<W&&j<A){const k=j*(W+1)+i;m.i.push(k,k+W+1,k+1,k+1,k+W+1,k+W+2)}}
+    const L1=W+1,alt=new Float64Array(L1*(A+1));for(let j=0;j<=A;j++)for(let i=0;i<=W;i++){const x=r.x+i*C,z=r.z+j*C;alt[j*L1+i]=H(x,z)-.32-(RIO.length&&drio(x,z)<12?6:0)}
+    // a malha do terreno é grossa: onde um triângulo passaria por cima de uma rua, abaixa os três cantos dele
+    const sob=(x,y,z)=>{const u=(x-r.x)/C,v=(z-r.z)/C,i=floor(u),j=floor(v),a=u-i,b=v-j;if(i<0||j<0||i>=W||j>=A)return;const k=j*L1+i,t=a+b<=1,h=t?alt[k]*(1-a-b)+alt[k+1]*a+alt[k+L1]*b:alt[k+L1+1]*(a+b-1)+alt[k+L1]*(1-a)+alt[k+1]*(1-b),e=h-y+.12;if(e>0)for(const q of[t?k:k+L1+1,k+1,k+L1])alt[q]-=e};
+    for(let i=0;i<N;i++)for(const s of[-1,1]){const l=P[i].w+(P[i].gap[s]?5:2.75);for(let o=0;o<=l;o+=.75){const p=side(i,s*o);sob(p.x,p.y,p.z)}}
+    for(const s of CID.ruas)for(let i=0;i<s.q.length-1;i++){const[a,b]=[s.q[i],s.q[i+1]],l=hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;for(let t=0;t<=l;t+=2)for(let o=-s.w;o<=s.w;o+=s.w/3){const x=lerp(a[0],b[0],t/l)+nx*o,z=lerp(a[1],b[1],t/l)+nz*o;sob(x,H(x,z)-.03,z)}}
+    for(let j=0;j<=A;j++)for(let i=0;i<=W;i++){const x=r.x+i*C,z=r.z+j*C,t=ruido(x,z);m.v(V(x,alt[j*L1+i],z),x/5,z/5,new THREE.Color(.62+t*.3,.62+t*.25,.55+t*.2));if(i<W&&j<A){const k=j*(W+1)+i;m.i.push(k,k+W+1,k+1,k+1,k+W+1,k+W+2)}}
     m.faz(M.grama,cena,false);
     const L=CID.longe,f=new Malha(),mata=cor('#24402f'),campo=cor('#7d8a55'),urb=cor('#a39c90'),c=new THREE.Color();
     L.r.forEach((R,q)=>{for(let a=0;a<=L.az;a++){const an=a/L.az*2*PI,x=L.cx+sin(an)*R,z=L.cz+cos(an)*R,h=L.d[q][a%L.az],dentro=x>r.x+40&&z>r.z+40&&x<r.x+r.w*r.c-60&&z<r.z+r.h*r.c-60;
@@ -101,7 +106,10 @@ function constroi(cena,tx,maxAni){
     for(let a=0;a<2;a++)for(let k=0;k<16;k++)if((a+k)%2){const w=P[0].w*2/16,o=-P[0].w+k*w,e=(t,q)=>side(0,q,.024).add(V(T[0].x*t,T[0].g*t,T[0].z*t));tinta.quad(e(a*w,o),e(a*w,o+w),e(a*w+w,o+w),e(a*w+w,o),0,0,1,1)}
   }
   /* ruas laterais */
-  CID.ruas.forEach((s,n)=>{const q=s.q;if(q.length<2)return;const nr=q.map((p,i)=>{const a=q[max(0,i-1)],b=q[min(q.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l]});
+  CID.ruas.forEach((s,n)=>{if(s.q.length<2)return;
+    // pedaços de até 4 m acompanham o relevo e não passam por cima da pista nas esquinas
+    const q=[s.q[0]];for(let i=1;i<s.q.length;i++){const[a,b]=[s.q[i-1],s.q[i]],k=max(1,Math.ceil(hypot(b[0]-a[0],b[1]-a[1])/4));for(let t=1;t<=k;t++)q.push([lerp(a[0],b[0],t/k),lerp(a[1],b[1],t/k)])}
+    const nr=q.map((p,i)=>{const a=q[max(0,i-1)],b=q[min(q.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1;return[-(b[1]-a[1])/l,(b[0]-a[0])/l]});
     const e=(i,o,y)=>{const x=q[i][0]+nr[i][0]*o,z=q[i][1]+nr[i][1]*o;return V(x,H(x,z)+y,z)};let d=0;
     for(let i=0;i<q.length-1;i++){const l=hypot(q[i+1][0]-q[i][0],q[i+1][1]-q[i][1]);
       for(const[a,b]of[[-s.w,0],[0,s.w]])pista.quad(e(i,a,-.03),e(i,b,-.03),e(i+1,b,-.03),e(i+1,a,-.03),a/4,d/4,b/4,(d+l)/4);
@@ -113,7 +121,8 @@ function constroi(cena,tx,maxAni){
   /* ---------- Rio Guapeva canalizado ---------- */
   if(RIO.length){const muro=new Malha(),agua=new Malha(),m=new Malha();for(const r of CID.rio){const q=[];for(let i=0;i<r.length-2;i+=2){const l=hypot(r[i+2]-r[i],r[i+3]-r[i+1]),n=max(1,round(l/5));for(let k=0;k<n;k++)q.push([lerp(r[i],r[i+2],k/n),lerp(r[i+1],r[i+3],k/n)])}
       const e=(i,o,y)=>{const a=q[max(0,i-1)],b=q[min(q.length-1,i+1)],l=hypot(b[0]-a[0],b[1]-a[1])||1,x=q[i][0]-(b[1]-a[1])/l*o,z=q[i][1]+(b[0]-a[0])/l*o;return V(x,(y==null?H(q[i][0],q[i][1])-3.9:H(x,z)+y),z)};
-      for(let i=0;i<q.length-1;i++){if(abs(q[i][0])>900)continue;agua.quad(e(i,-4),e(i,4),e(i+1,4),e(i+1,-4),0,i,1,i+1);for(const s of[-4,4]){muro.quad(e(i,s),e(i+1,s),e(i+1,s,.5),e(i,s,.5),i*2.5,0,i*2.5+2.5,2);const t=s*4.2;m.quad(e(i,s,-.12),e(i,t,-.12),e(i+1,t,-.12),e(i+1,s,-.12),0,i,2.5,i+1)}}}
+      for(let i=0;i<q.length-1;i++){if(abs(q[i][0])>900)continue;agua.quad(e(i,-4),e(i,4),e(i+1,4),e(i+1,-4),0,i,1,i+1);for(const s of[-4,4]){{ // a mureta some onde o rio passa por baixo de uma rua
+          const a0=e(i,s),b0=e(i+1,s),a1=e(i,s,.5),b1=e(i+1,s,.5),n=5;for(let k=0;k<n;k++){const f=t=>[a0.clone().lerp(b0,t),a1.clone().lerp(b1,t)],[c,d]=f(k/n),[g,h]=f((k+1)/n);if(rua((d.x+h.x)/2,(d.z+h.z)/2)<3.4){d.y=min(d.y,H(d.x,d.z)-.4);h.y=min(h.y,H(h.x,h.z)-.4)}muro.quad(c,g,h,d,(i+k/n)*2.5,0,(i+(k+1)/n)*2.5,2)}}const t=s*4.2;m.quad(e(i,s,-.12),e(i,t,-.12),e(i+1,t,-.12),e(i+1,s,-.12),0,i,2.5,i+1)}}}
     muro.faz(new THREE.MeshStandardMaterial({map:M.calcada.map,normalMap:M.calcada.normalMap,roughness:.95,color:0x9a9890,side:THREE.DoubleSide}),cena);agua.faz(liso('#3f4a38',.12,.1),cena,false);m.faz(M.grama,cena,false)}
 
   /* ---------- Praças ---------- */

@@ -1,0 +1,7 @@
+{
+  "name": "jund-run",
+  "private": true,
+  "scripts": {
+    "start": "node ferramentas/joga.js"
+  }
+}
