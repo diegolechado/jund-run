@@ -29,15 +29,21 @@ def poe(h,src,js):
     return troca(h,f'<script src="{src}"></script>','<script>\n'+js+'\n</script>')
 three=re.search(r'<script src="(https://cdnjs[^"]+)"></script>',h)[1]
 three_js=baixa(three).decode()
+peer_tag,peer=re.search(r'(<script src="(https://cdnjs[^"]+/peerjs[^"]+)"[^>]*></script>)',h).groups()
+peer_js=baixa(peer).decode()
 # a pasta codigo também abre com dois cliques: dados e biblioteca viram arquivos .js locais
 sep=troca((R/'index.html').read_text(),f'<script src="{three}"></script>','<script src="three.min.js"></script>\n<script src="dados.js"></script>')
+sep=troca(sep,peer_tag,'<script src="peerjs.min.js"></script>')
+h=troca(h,peer_tag,'<script src="peerjs.min.js"></script>')
 h=poe(h,three,three_js)
-for n in('mundo.js','carro.js','desenho.js'):h=poe(h,n,(R/n).read_text())
+h=poe(h,'peerjs.min.js',peer_js)
+for n in('mundo.js','carro.js','desenho.js','rede.js'):h=poe(h,n,(R/n).read_text())
 h=poe(h,'jogo.js',dados+'\n'+jogo)
 LEIA="""CORRIDA EM JUNDIAÍ
 
 Para jogar: extraia o zip e abra "corrida-em-jundiai.html" no navegador.
 Esse arquivo contém o jogo inteiro e funciona sem internet.
+Só o botão "Jogar com amigos" precisa de conexão.
 
 Controles: setas ou WASD para dirigir, Espaço para o freio de mão, R para voltar à pista.
 
@@ -51,5 +57,5 @@ Projeto de fã, sem vínculo com a Volkswagen.
 saida=R/'corrida-em-jundiai.zip';raiz='corrida-em-jundiai/'
 with zipfile.ZipFile(saida,'w',zipfile.ZIP_DEFLATED,compresslevel=9) as z:
     z.writestr(raiz+'corrida-em-jundiai.html',h);z.writestr(raiz+'LEIA-ME.txt',LEIA)
-    for n,c in(('index.html',sep),('three.min.js',three_js),('dados.js',dados),('jogo.js',jogo),('mundo.js',(R/'mundo.js').read_text()),('carro.js',(R/'carro.js').read_text()),('desenho.js',(R/'desenho.js').read_text())):z.writestr(raiz+'codigo/'+n,c)
+    for n,c in(('index.html',sep),('three.min.js',three_js),('peerjs.min.js',peer_js),('dados.js',dados),('jogo.js',jogo),('mundo.js',(R/'mundo.js').read_text()),('carro.js',(R/'carro.js').read_text()),('desenho.js',(R/'desenho.js').read_text()),('rede.js',(R/'rede.js').read_text())):z.writestr(raiz+'codigo/'+n,c)
 print(saida,round(saida.stat().st_size/1e6,1),'MB; html',round(len(h.encode())/1e6,1),'MB')

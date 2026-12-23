@@ -50,6 +50,20 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:18px 0 0;font
 #guia h3{margin:0 0 2px;font-size:19px;font-weight:800;line-height:1.25}
 #guia article{padding:14px 0;border-top:1px solid #ffffff40}#guia article p{margin:0;font-size:15px;max-width:66ch}
 #guia a{color:#fff}#guia .fontes{font-size:14px;color:var(--sub)}
+#sala,#result{position:fixed;inset:0;margin:auto;width:min(440px,calc(100% - 32px));max-height:calc(100% - 32px);height:fit-content;overflow:auto;padding:26px 28px 20px}
+#sala h2,#result h2{margin:0 0 8px;font-size:30px;line-height:1.1;font-weight:900}
+#sala label{display:block;font-size:14px;color:var(--sub);margin:0 0 4px}
+#sala input{font:inherit;font-weight:700;width:100%;min-height:46px;padding:4px 12px 1px;border:2px solid #ffffff70;border-radius:6px;background:#0f1a47;color:#fff;-webkit-user-select:text;user-select:text}
+#sala input::placeholder{color:#a3afd9}#sala input:focus-visible{outline:3px solid #ffd84a;outline-offset:2px}
+#codigo{text-transform:uppercase;letter-spacing:.2em}#criar{margin:14px 0 22px;width:100%}#sfecha{margin-top:18px}
+button:disabled,#sala input:disabled{opacity:.5;cursor:default}
+.forte{background:#fff;color:var(--placa);font-weight:900}.forte:hover:enabled{background:#dfe5ff}
+.junto{display:flex;gap:10px;align-items:center}.junto button{flex:none}
+#scod{flex:1;font-size:46px;line-height:1.1;font-weight:900;letter-spacing:.12em;-webkit-user-select:text;user-select:text}
+.gente{list-style:none;margin:14px 0 18px;padding:0}.gente li{display:flex;align-items:center;gap:12px;padding:9px 0 6px;border-top:1px solid #ffffff40;font-weight:700}
+.gente i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #fff;margin-top:-3px}.gente span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gente span:last-child{color:var(--sub);font-variant-numeric:tabular-nums}
+#saviso{margin:14px 0 0;font-size:15px;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}#saviso:empty{display:none}#saviso.erro{color:#ffd84a}
+#hud.online #melhor{font-size:21px;line-height:22px;font-weight:900;color:#fff}#hud.fim #toque,#hud.fim #botoes,#hud.fim #msg{display:none}
 #fechar{position:absolute;top:20px;right:20px}
 @media(max-width:760px){#rua{top:auto;bottom:16px;left:16px;transform:none;max-width:56%;padding:10px 16px 6px;text-align:left}#rua b{font-size:16px}#botoes{bottom:auto;top:122px;flex-direction:column}#ficha{bottom:96px}#lado{width:112px;padding:10px}#mapa{width:92px;height:141px}#guia,#menu>div{padding:22px}}
 @media(pointer:coarse){dl,.k{display:none}#botoes{bottom:auto;top:122px;flex-direction:column}#rua{bottom:112px;top:auto}#ficha{bottom:190px}#vel{bottom:112px;font-size:44px}
@@ -73,10 +87,30 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:18px 0 0;font
   <h1>Corrida em Jundiaí</h1>
   <p id="intro">Um circuito de 3,1 km pelas ruas reais do Centro: desça a Rua do Rosário, contorne a Ponte Torta e suba a Barão de Jundiaí.</p>
   <div id="carga"><div id="barra"><i></i></div><span id="etapa">Carregando a cidade</span></div>
-  <div class="acoes" id="acoes" hidden><button id="correr">Correr</button><button id="passeio">Passeio guiado</button><button id="abre">Guia da cidade</button></div>
+  <div class="acoes" id="acoes" hidden><button id="correr">Correr</button><button id="amigos">Jogar com amigos</button><button id="passeio">Passeio guiado</button><button id="abre">Guia da cidade</button></div>
   <dl><dt>Setas ou WASD</dt><dd>dirigir</dd><dt>Espaço</dt><dd>freio de mão</dd><dt>R</dt><dd>voltar à pista</dd></dl>
   <p class="cred">Mapa © colaboradores do OpenStreetMap. Contornos reais dos prédios; fachadas e parte dos andares são estimadas.</p>
 </div></div>
+<div id="sala" class="placa" role="dialog" aria-labelledby="st" hidden>
+  <h2 id="st">Jogar com amigos</h2>
+  <div id="entrada">
+    <p>Corrida de 2 voltas para 2 a 4 jogadores, cada um no seu aparelho.</p>
+    <label for="nome">Seu nome</label><input id="nome" maxlength="14" autocomplete="nickname" placeholder="Jogador">
+    <button id="criar" class="forte">Criar sala</button>
+    <label for="codigo">Ou entre com o código de um amigo</label><div class="junto"><input id="codigo" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD"><button id="entrar">Entrar</button></div>
+    <button id="sfecha">Voltar ao menu</button>
+  </div>
+  <div id="espera" hidden>
+    <span>Código da sala</span><div class="junto"><b id="scod"></b><button id="copiar">Copiar link</button></div>
+    <ol id="slista" class="gente"></ol>
+    <div class="acoes"><button id="comecar" class="forte">Começar</button><button id="ssair">Sair da sala</button></div>
+  </div>
+  <p id="saviso" role="status"></p>
+</div>
+<div id="result" class="placa" role="region" aria-labelledby="rt" hidden>
+  <h2 id="rt"></h2><ol id="rl" class="gente"></ol><p id="respera">O anfitrião abre a próxima corrida.</p>
+  <div class="acoes"><button id="rvolta" class="forte">Voltar à sala</button><button id="rsair">Sair da sala</button></div>
+</div>
 <div id="guia" class="placa" role="dialog" aria-labelledby="gt" hidden>
   <button id="fechar">Fechar</button><h2 id="gt">Guia da cidade</h2><p>O que você vê no circuito, na ordem em que aparece.</p>
   <div id="lista"></div>
@@ -85,9 +119,11 @@ dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;margin:18px 0 0;font
   <p>Mapa: © colaboradores do <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, licença ODbL. Relevo: <a href="https://registry.opendata.aws/terrain-tiles/">Terrain Tiles</a>. Contornos dos prédios: <a href="https://github.com/microsoft/GlobalMLBuildingFootprints">Microsoft Global ML Building Footprints</a>, ODbL; divisão interna das quadras, andares sem registro e fachadas comuns são estimados. Texturas: <a href="https://polyhaven.com">Poly Haven</a>, CC0. Carro: Kombi, modelada para este jogo. Projeto de fã, sem vínculo com a Volkswagen.</p></article>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" integrity="sha384-x0YgkOr/3UOZP2CRDxGW9e0Q+2Qjyr3uJrm4xU32Y7ZCNAo7Cc7bjhrZMi/dwczu" crossorigin="anonymous"></script>
 <script src="mundo.js"></script>
 <script src="carro.js"></script>
 <script src="desenho.js"></script>
+<script src="rede.js"></script>
 <script src="jogo.js"></script>
 </body>
 </html>
