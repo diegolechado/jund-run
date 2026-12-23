@@ -150,17 +150,28 @@ function constroi(cena,tx,maxAni){
   const terreo=(()=>{const p=new Pintor(2048,320,'#f1efea');const X=i=>i*256;
     const grade=(x)=>{p.r(x+14,56,228,264,'#9ba0a2',100,.45,.5);for(let k=0;k<26;k++)p.r(x+14,56+k*10,228,4,'#7e8487',140,.45,.5);p.r(x+8,44,240,14,'#c7c5bf',190)},vit=(x,c)=>{p.vidro(x+16,60,150,214,2,1,c);p.r(x+16,276,150,44,'#5b5650',150,.7);p.vidro(x+180,60,62,250,1,1,c);p.c.fillStyle='#ffe2ac30';p.c.fillRect(x+16,60,150,214)},porta=(x)=>{p.r(x+30,38,80,282,'#e7dfcf',170);p.r(x+40,54,60,266,'#5a3a26',110,.6);for(let k=0;k<4;k++)p.r(x+46,64+k*62,48,50,'#6b4730',135,.55);p.vidro(x+146,84,76,120,2,2,'#efeae0')};
     [grade,x=>vit(x,'#2d3033'),porta,x=>vit(x,'#c8cbcc'),grade,x=>vit(x,'#7b2d26'),x=>vit(x,'#2d3033'),porta].forEach((f,i)=>f(X(i)));p.r(0,296,2048,24,'#6a665f',165,.9);[1,3,5,6].forEach(i=>vit(X(i),'#2d3033'));p.suja(reb,.7);return{m:new Malha(),mat:p.material()}})();
-  const NOM=['PADARIA','FARMÁCIA','CALÇADOS','ÓTICA','PAPELARIA','LANCHONETE','TECIDOS','CAFÉ','LIVRARIA','BARBEARIA','MODAS','UTILIDADES','ARMARINHO','RELOJOARIA','PASTELARIA','FLORICULTURA','BRINQUEDOS','MÓVEIS','CELULARES','SAPATARIA','BIJUTERIAS','CABELEIREIRO','RESTAURANTE','DOCERIA'];
-  const placaT=(()=>{const c=document.createElement('canvas');c.width=1024;c.height=1536;const x=c.getContext('2d'),F=['#a3262a','#1f4f8a','#f2c230','#1d6b4c','#f4f1ea','#25292d','#c9541c','#5b2a5e'];NOM.forEach((n,i)=>{const a=(i%2)*512,b=floor(i/2)*128,f=F[(i*5)%8];x.fillStyle=f;x.fillRect(a,b,512,128);x.fillStyle=f=='#f2c230'||f=='#f4f1ea'?'#23262a':'#fff';x.font=`${i%3?'800':'600'} 68px Overpass,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.fillText(n,a+256,b+70,460)});const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.anisotropy=8;return{m:new Malha(),mat:new THREE.MeshStandardMaterial({map:t,roughness:.45,side:THREE.DoubleSide})}})();
+  /* ---------- Lugares reais: térreo desenhado por tipo, com o nome em letras simples ---------- */
+  const TIPOS={banco:['#dfe4e8','#2c4a6e','#fff'],magazine:['#efeae0','#a8322a','#fff'],loja:['#f1e6d2','#2f6f62','#fff'],cafe:['#ead2ae','#5a3521','#fff3dc'],publico:['#ddd6c6','#ddd6c6','#26324f'],escola:['#f2dda6','#8c4a2c','#fff']};
+  const fachada=(tipo,nome,w,h)=>{const[f,fx,tx_]=TIPOS[tipo],k=1024/w,c=document.createElement('canvas');c.width=1024;c.height=round(h*k);const x=c.getContext('2d');x.scale(k,k);
+    const r=(X,Y,W,A,cr)=>{x.fillStyle=cr;x.fillRect(X,Y,W,A)},vid=(X,Y,W,A,n=1)=>{r(X-.06,Y-.06,W+.12,A+.12,'#2b3136');x.save();x.beginPath();x.rect(X,Y,W,A);x.clip();r(X,Y,W,A,'#4d8299');x.fillStyle='#8fc0d2';for(let q=X;q<X+W;q+=2.2){x.beginPath();x.moveTo(q+.7,Y);x.lineTo(q+1.05,Y);x.lineTo(q+.35,Y+A);x.lineTo(q,Y+A);x.fill()}for(let i=1;i<n;i++)r(X+W*i/n-.03,Y,.06,A,'#2b3136');x.restore()};
+    r(0,0,w,h,f);const y=1.15,b=h-.12,m=w/2;r(0,h-.3,w,.3,'#8d867a');
+    if(tipo=='banco'){vid(.4,y,w-.8,b-y,max(2,round(w/1.6)));r(m-.95,y,1.9,b-y,'#2b3136');vid(m-.85,y+.1,1.7,b-y-.1,2)}
+    else if(tipo=='magazine'){const n=max(2,round(w/3.6)),l=w/n;for(let i=0;i<n;i++)if(i==n>>1)r(i*l+.2,y,l-.4,b-y,'#3a3430'),r(i*l+.4,y+.2,l-.8,b-y-.2,'#e8c98a');else vid(i*l+.2,y,l-.4,b-y-.35)}
+    else if(tipo=='escola'||tipo=='publico'){const n=max(3,round(w/2.4))|1,l=w/n;for(let i=0;i<n;i++){const X=i*l+l/2;if(i==n>>1){r(X-.75,y,1.5,h-y,'#fff8ea');r(X-.6,y+.15,1.2,h-y-.15,'#5a3a26');r(X-.02,y+.15,.04,h-y-.15,'#33200f')}else{r(X-.62,y+.05,1.24,1.7,'#fff8ea');vid(X-.48,y+.2,.96,1.4,2)}}}
+    else{const p=min(1.3,w*.28);vid(.4,y+.1,w-p-1.2,b-y-.7,2);r(w-p-.4,y+.1,p,h-y-.1,'#5a3a26');vid(w-p-.25,y+.3,p-.3,1.1);for(let i=0,l=w/round(w/.5);i*l<w-.01;i++)r(i*l,.95,l+.01,.34,i%2?'#fff':fx)}
+    r(0,.08,w,.86,fx);x.fillStyle=tx_;x.textAlign='center';x.textBaseline='middle';const fo=t=>x.font='800 '+t+'px Overpass,Arial,sans-serif';x.setTransform(1,0,0,1,0,0);let t=.72*k;fo(t);const lw=x.measureText(nome).width;if(lw>940){t*=940/lw;fo(t)}x.fillText(nome,512,.54*k);
+    const q=new THREE.CanvasTexture(c);q.encoding=THREE.sRGBEncoding;q.anisotropy=8;return new THREE.MeshStandardMaterial({map:q,side:THREE.DoubleSide})};
+  const FAIXAS=['#a3423a','#2f5f8a','#d9a53a','#2d7059','#efe9dc','#5d6a72','#c46a3a','#7a5a86'].map(cor),lugar=(e,a,b,i)=>{const[nome,tipo]=CID.lugares[i],w=min(e.l-.1,16),h=3.6,dx=(b[0]-a[0])/e.l,dz=(b[1]-a[1])/e.l,y=max(H(e.mx,e.mz),H(e.mx-dx*w/2,e.mz-dz*w/2),H(e.mx+dx*w/2,e.mz+dz*w/2))+.05,m=new Malha(),p=(o,y)=>V(e.mx+dx*o+e.nx*.16,y,e.mz+dz*o+e.nz*.16);m.quad(p(-w/2,y),p(w/2,y),p(w/2,y+h),p(-w/2,y+h),0,0,1,1);m.faz(fachada(tipo,nome.toUpperCase(),w,h),cena,false)};
   const telhas=new Malha(),laje=new Malha(),toldo=new Malha(),caixas=[],PAL=['#efe4cf','#f3efe6','#e8c98f','#dba98a','#c9d3cb','#e9d7c9','#b9c7d2','#f0dfa8','#d9d5cc','#e2b9a4','#cbd6b8','#ffffff'].map(cor);
-  for(const[lv,real,f]of CID.predios){
+  for(const[lv,real,f,lug]of CID.predios){
     const q=[];for(let i=0;i<f.length;i+=2)q.push([f[i],f[i+1]]);let A=0;q.forEach((a,i)=>{const b=q[(i+1)%q.length];A+=a[0]*b[1]-b[0]*a[1]});const sg=A>0?1:-1;
-    const E=q.map((a,i)=>{const b=q[(i+1)%q.length],l=hypot(b[0]-a[0],b[1]-a[1])||.01,nx=(b[1]-a[1])/l*sg,nz=-(b[0]-a[0])/l*sg,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;return{a,b,l,nx,nz,mx,mz,frente:rua(mx+nx*1.5,mz+nz*1.5)<3.4}});
-    const fr=E.filter(e=>e.frente).sort((a,b)=>b.l-a.l)[0]||E[0],base=H(fr.mx,fr.mz)+.1,k=pick(PAL).clone().lerp(BR,.25).multiplyScalar(.92+rnd()*.12),alto=lv>=5,s=alto?pick([1,2,2,3]):lv>1?pick([0,0,1,1,2]):1,T0=3.7,topo=base+T0+(lv-1)*3.1,loja=!alto?rnd()<.75:rnd()<.5,pt=topo+(lv<5?.55+rnd()*.5:1);
+    const E=q.map((a,i)=>{const b=q[(i+1)%q.length],l=hypot(b[0]-a[0],b[1]-a[1])||.01,nx=(b[1]-a[1])/l*sg,nz=-(b[0]-a[0])/l*sg,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;return{a,b,l,nx,nz,mx,mz,frente:(r=>r<7&&rua(mx-nx*1.5,mz-nz*1.5)-r>1.6)(rua(mx+nx*1.5,mz+nz*1.5))}});
+    const fr=E.filter(e=>e.frente).sort((a,b)=>b.l-a.l)[0]||E[0],base=H(fr.mx,fr.mz)+.1,k=pick(PAL).clone().lerp(BR,.25).multiplyScalar(.92+rnd()*.12),alto=lv>=5,s=alto?pick([1,2,2,3]):lv>1?pick([0,0,1,1,2]):1,T0=3.7,topo=base+T0+(lv-1)*3.1,loja=lug==null&&(!alto?rnd()<.6:rnd()<.4),pt=topo+(lv<5?.55+rnd()*.5:1);
+    const el=lug==null?null:E.filter(e=>e.l>3.5).sort((a,b)=>perto(a.mx+a.nx*2,a.mz+a.nz*2,40)[0]-perto(b.mx+b.nx*2,b.mz+b.nz*2,40)[0])[0];
     for(const e of E){if(e.l<.3)continue;let[a,b]=[e.a,e.b];if((b[0]-a[0])*e.nz-(b[1]-a[1])*e.nx<0)[a,b]=[b,a];
-      const w=(o,y)=>V(o[0],y,o[1]),jan=e.frente||(alto&&e.l>6),nb=max(1,round(e.l/3.2)),off=floor(rnd()*8);
+      if(e==el)lugar(e,a,b,lug);const w=(o,y)=>V(o[0],y,o[1]),jan=e.frente||(alto&&e.l>6),nb=max(1,round(e.l/3.2)),off=floor(rnd()*8);
       if(e.frente&&e.l>2.4){const n=max(1,round(e.l/3.6));terreo.m.quad(w(a,base),w(b,base),w(b,base+T0),w(a,base+T0),off/8,0,(off+n)/8,1,k);paredes[4].m.quad(w(a,base-3),w(b,base-3),w(b,base),w(a,base),0,0,e.l/12,.24,CZ);
-        if(loja){const L=min(e.l*.8,5.2),dx=(b[0]-a[0])/e.l,dz=(b[1]-a[1])/e.l,z=floor(rnd()*24),c=(o,y,f=.14)=>V(e.mx+dx*o+e.nx*f,y,e.mz+dz*o+e.nz*f),y0=base+2.95,y1=y0+L/4.6,u=(z%2)/2,v=1-floor(z/2)/12;placaT.m.quad(c(-L/2,y0),c(L/2,y0),c(L/2,y1),c(-L/2,y1),u+.002,v-1/12,u+.498,v);
+        if(loja){const L=min(e.l*.8,5.2),dx=(b[0]-a[0])/e.l,dz=(b[1]-a[1])/e.l,kf=pick(FAIXAS),c=(o,y,f=.14)=>V(e.mx+dx*o+e.nx*f,y,e.mz+dz*o+e.nz*f),y0=base+2.95,y1=y0+.75;toldo.quad(c(-L/2,y0),c(L/2,y0),c(L/2,y1),c(-L/2,y1),0,0,1,1,kf); // sem nome: o mapa não diz qual loja é
           if(rnd()<.4){const kc=pick(['#8c2f2b','#2f5d50','#d8d2c4','#2b4a75','#c98a2b'].map(cor)),L2=e.l*.46;toldo.quad(c(-L2,base+2.35,1.25),c(L2,base+2.35,1.25),c(L2,base+2.9,.05),c(-L2,base+2.9,.05),0,0,1,1,kc);toldo.quad(c(-L2,base+2.1,1.25),c(L2,base+2.1,1.25),c(L2,base+2.35,1.25),c(-L2,base+2.35,1.25),0,0,1,1,kc)}}
       }else paredes[4].m.quad(w(a,base-3),w(b,base-3),w(b,base+T0),w(a,base+T0),0,0,e.l/12,.55,k);
       if(lv>1){if(jan)paredes[s].m.quad(w(a,base+T0),w(b,base+T0),w(b,topo),w(a,topo),0,0,nb/4,(lv-1)/4,k);else paredes[4].m.quad(w(a,base+T0),w(b,base+T0),w(b,topo),w(a,topo),0,.55,e.l/12,.55+(lv-1)*.26,k)}
@@ -170,7 +181,7 @@ function constroi(cena,tx,maxAni){
     else{const ct=q.map(a=>new THREE.Vector2(a[0],a[1])),z=laje.p.length/3,g=new THREE.Color().setHSL(.09,.05,.42+rnd()*.25);q.forEach(a=>laje.v(V(a[0],topo+.08,a[1]),a[0]/3,a[1]/3,g));for(const t of THREE.ShapeUtils.triangulateShape(ct,[]))laje.i.push(...t.map(i=>i+z));
       const cx=q.reduce((s,a)=>s+a[0],0)/q.length,cz=q.reduce((s,a)=>s+a[1],0)/q.length;if(alto){const l=min(5,fr.l*.4);laje.caixa(cx,topo,cz,l,3.4,l,-fr.nz,fr.nx,3,k)}else if(rnd()<.6)caixas.push([cx,topo+.65,cz,.75,1.1,.75,0,cor('#3e78b5')])}
   }
-  for(const s of paredes)s.m.faz(s.mat,cena);terreo.m.faz(terreo.mat,cena);placaT.m.faz(placaT.mat,cena,false);telhas.faz(M.telha,cena);laje.faz(new THREE.MeshStandardMaterial({map:M.reboco.map,roughness:.95,side:THREE.DoubleSide}),cena);toldo.faz(liso('#ffffff',.85),cena);
+  for(const s of paredes)s.m.faz(s.mat,cena);terreo.m.faz(terreo.mat,cena);telhas.faz(M.telha,cena);laje.faz(new THREE.MeshStandardMaterial({map:M.reboco.map,roughness:.95,side:THREE.DoubleSide}),cena);toldo.faz(liso('#ffffff',.85),cena);
   inst(new THREE.CylinderGeometry(1,.85,1,14),liso('#ffffff',.5),caixas);
 
   { // cidade ao longe
@@ -234,7 +245,7 @@ function marcos(cena,M,liso,reb){
   const perfil=(g,pts,d,m,z)=>{const s=new THREE.Shape();pts.forEach((p,i)=>i?s.lineTo(...p):s.moveTo(...p));return add(g,new THREE.ExtrudeGeometry(s,{depth:d,bevelEnabled:false}),m,0,0,z)};
   const telhado=(g,w,d,y,h,m,q=0,x=0,z=0)=>{const a=new Malha(),W=w/2,D=d/2,c=[V(-W,y,D),V(W,y,D),V(W,y,-D),V(-W,y,-D)],e=w>d?[V(-W+q,y+h,0),V(W-q,y+h,0)]:[V(0,y+h,D-q),V(0,y+h,-D+q)];
     if(w>d){a.quad(c[0],c[1],e[1],e[0],0,0,w/3,D/3);a.quad(c[2],c[3],e[0],e[1],0,0,w/3,D/3);a.tri(c[1],c[2],e[1],[0,0],[d/3,0],[d/6,1]);a.tri(c[3],c[0],e[0],[0,0],[d/3,0],[d/6,1])}else{a.quad(c[1],c[2],e[1],e[0],0,0,d/3,W/3);a.quad(c[3],c[0],e[0],e[1],0,0,d/3,W/3);a.tri(c[0],c[1],e[0],[0,0],[w/3,0],[w/6,1]);a.tri(c[2],c[3],e[1],[0,0],[w/3,0],[w/6,1])}const o=a.faz(m,g);o.position.set(x,0,z)};
-  const placa=(g,t,w,x,y,z,f,c)=>{const k=document.createElement('canvas');k.width=1024;k.height=96;const q=k.getContext('2d');if(f){q.fillStyle=f;q.fillRect(0,0,1024,96)}q.fillStyle=c;q.font='700 66px Overpass,Arial,sans-serif';q.textAlign='center';q.textBaseline='middle';q.fillText(t,512,52,980);const e=new THREE.CanvasTexture(k);e.encoding=THREE.sRGBEncoding;painel(g,w,w*96/1024,new THREE.MeshStandardMaterial({map:e,transparent:!f,roughness:.6}),x,y,z)};
+  const placa=(g,t,w,x,y,z,f,c,px=66)=>{const k=document.createElement('canvas');k.width=1024;k.height=96;const q=k.getContext('2d');if(f){q.fillStyle=f;q.fillRect(0,0,1024,96)}q.fillStyle=c;q.font=`700 ${px}px Overpass,Arial,sans-serif`;q.textAlign='center';q.textBaseline='middle';q.fillText(t,512,52,980);const e=new THREE.CanvasTexture(k);e.encoding=THREE.sRGBEncoding;painel(g,w,w*96/1024,new THREE.MeshStandardMaterial({map:e,transparent:!f,roughness:.6}),x,y,z)};
 
   { // Catedral: duas torres, empena central com rosácea e janelas ogivais
     const a=CID.marcos.catedral,{g}=base('catedral',-.5,-.87),ow='#f1d9a0',cl='#fbf0d0',W=22,Dp=54,z0=26,par=liso(ow,.88),bor=liso(cl,.85),cz=liso('#6f6a66',.8);par.map=M.reboco.map;
@@ -268,6 +279,26 @@ function marcos(cena,M,liso,reb){
   }
   { // Gabinete de Leitura
     const{g,w,d}=base('gabinete'),p=new Pintor(2048,820,'#e7dcc3');for(let i=0;i<8;i++)for(let j=0;j<3;j++){const x=i*256,y=30+j*266;if(j==2&&i%3==1){p.r(x+58,y+10,140,250,'#fff7e6',190);p.r(x+72,y+24,112,236,'#4b3020',60,.5)}else{p.r(x+52,y+20,152,200,'#fff7e6',190);p.vidro(x+68,y+36,120,166,2,3,'#8b8f8f')}}for(const y of[0,268,534])p.r(0,y,2048,18,'#fff7e6',220);p.r(0,770,2048,50,'#a89c82',205).suja(reb,.6);const par=liso('#e7dcc3',.9),h=11.5;par.map=M.reboco.map;cx(g,w-.1,h+.8,d-.1,par,0,0,0);painel(g,w,h,p.material(),0,0,d/2+.02);placa(g,'GABINETE DE LEITURA RUY BARBOSA',11,0,h-.35,d/2+.08,'#5a2a22','#fff');
+  }
+  { // Cine Marabá: marquise com letreiro, grade de enrolar e platibanda em degraus, a partir de foto antiga
+    const{g,w,d}=base('maraba'),cl='#efe2c4',par=liso(cl,.9),esc=liso('#23272d'),h=9.5,z=d/2;par.map=M.reboco.map;cx(g,w,h,d,par,0,0,0);
+    const f=new Pintor(1024,560,cl);for(const x of[40,330,630,920])f.r(x,0,64,300,'#fff6df');for(const x of[150,440,740]){f.r(x-10,70,190,170,'#fff6df');f.vidro(x,80,170,150,3,2,'#6b5136')}
+    f.r(90,350,560,210,'#1d2024');f.c.strokeStyle='#5d6670';f.c.lineWidth=2;for(let i=-12;i<34;i++){f.c.beginPath();f.c.moveTo(90+i*18,350);f.c.lineTo(300+i*18,560);f.c.moveTo(300+i*18,350);f.c.lineTo(90+i*18,560);f.c.stroke()}f.r(0,350,90,210,cl).r(650,350,374,210,cl).r(355,350,26,210,'#3a4048').r(700,370,230,190,'#7d858a');for(let y=378;y<556;y+=12)f.r(700,y,230,4,'#5f676c');f.r(1000,350,24,210,cl);
+    painel(g,w,h,f.material(),0,0,z+.05);[[.66,.7],[.46,1.3],[.26,1.9]].forEach(([k,a])=>cx(g,w*k,a,.5,par,0,h,z-.3));
+    cx(g,w*.7,1.15,2.3,esc,-w*.1,3.45,z+1.15);placa(g,'M  A  R  A  B  Á',w*.66,-w*.1,3.5,z+2.33,'#23272d','#fff',88);cx(g,w*.7,.12,2.34,liso('#f4ecd8'),-w*.1,3.36,z+1.15);
+  }
+  { // Câmara Municipal: laje de concreto sobre pilares, vidro recuado, mureta e três mastros
+    const{g,w,d}=base('camara'),con=liso('#c9c2b4',.95),vd=liso('#4d8299'),W=w*.8,D=d*.62,z=D/2;con.map=M.reboco.map;cx(g,W,.5,D,con,0,-.35,0);cx(g,W-3,3.2,D-4,vd,0,.1,-.6);for(let i=0;i<15;i++)cx(g,.12,3.2,.12,liso('#3a4046'),-W/2+1.6+i*(W-3.2)/14,.1,z-2.55);cx(g,W+.8,1.35,D+.8,con,0,3.3,0);for(let i=0;i<8;i++)for(const s of[-1,1])cx(g,.35,3.2,.55,con,-W/2+.3+i*(W-.6)/7,.1,s*(z-.35));
+    placa(g,'CÂMARA MUNICIPAL DE JUNDIAÍ',9.5,0,3.55,z+.45,null,'#26324f');cx(g,W*.36,1.1,.35,con,-W*.3,-.3,z+1.9);const ms=liso('#d9dcdc');[['#1f8a4c','#f2c230'],['#f4f4f0','#2b2b2b'],['#2f6fb5','#fff']].forEach(([a,b],i)=>{const x=W*.08+i*1.5;add(g,new THREE.CylinderGeometry(.05,.07,8,8),ms,x,4,z+1.9);cx(g,1.15,.75,.04,liso(a),x+.62,7,z+1.9);cx(g,.5,.3,.06,liso(b),x+.62,7.22,z+1.9)});
+  }
+  { // Pinacoteca: antigo grupo escolar de 1896. As janelas em arco são reais; o resto da fachada é estimado
+    const{g,w,d}=base('pinacoteca'),cl='#f0d7a4',mo='#fff6e2',h=8,z=d/2,n=max(5,round(w/3.4))|1,f=new Pintor(2048,round(2048*h/w),cl),A=f.h,k=2048/w,l=2048/n;f.r(0,A-1.1*k,2048,1.1*k,'#b9a988').r(0,0,2048,.5*k,mo);
+    for(let i=0;i<n;i++){const x=(i+.5)*l,a=1.7*k,m=i==n>>1;f.r(i*l-.15*k,.5*k,.3*k,A,mo);f.arco(x-a/2-.18*k,1.5*k,a+.36*k,m?A:4.9*k,mo);f.arco(x-a/2,1.68*k,a,m?A:4.55*k,m?'#5a3a26':'#4d8299');for(const q of[-.17,.17])f.r(x+a*q-.04*k,1.8*k,.08*k,m?A:4.4*k,mo);f.r(x-a/2,3.2*k,a,.1*k,mo)}
+    const par=liso(cl,.9),b=liso(mo,.8);par.map=M.reboco.map;cx(g,w-.1,h,d-.1,par,0,0,0);painel(g,w,h,f.material(),0,0,z+.05);cx(g,w+.7,.35,d+.7,b,0,h-.2,0);telhado(g,w+.8,d+.8,h+.1,3,M.telha,min(w,d)*.4);perfil(g,[[-w*.16,h+.1],[w*.16,h+.1],[0,h+2.6]],.6,b,z-.2);placa(g,'PINACOTECA',5.2,0,h+.45,z+.45,null,'#7a4a2a');for(let i=0;i<4;i++)cx(g,4.4-i*.4,.22*(4-i),.45,liso('#c9c0ae'),0,0,z+.25+i*.45);
+  }
+  if(CID.posto){ // posto de combustível: cobertura, bombas e loja
+    const[x,z,nome]=CID.posto,[,k]=perto(x,z,60),g=new THREE.Group(),br=liso('#f4f1ea'),az=liso('#2c5f8a');g.position.set(x,H(x,z)+.05,z);g.rotation.y=atan2(P[k].x-x,P[k].z-z);cena.add(g);
+    cx(g,12,.12,10,liso('#b9b6ae'),0,-.1,0);cx(g,11,.9,6.5,br,0,4.5,1.2);cx(g,11.1,.35,6.6,az,0,4.6,1.2);for(const s of[-1,1]){cx(g,.4,4.6,.4,br,s*3.4,0,1.2);for(const q of[-1,1]){cx(g,.7,1.6,.5,liso('#d8453a'),s*3.4+q*.95,.1,1.2);cx(g,.5,.4,.54,liso('#26323a'),s*3.4+q*.95,1.1,1.2)}}cx(g,9,3.1,2.6,br,0,0,-3.4);cx(g,6.5,1.7,.1,liso('#4d8299'),0,.7,-2.08);placa(g,nome.toUpperCase(),8.5,0,4.55,4.52,'#2c5f8a','#fff');
   }
   { // Ponte Torta: arco de tijolos com contrafortes
     const b=CID.marcos.ponte,g=new THREE.Group();g.position.set(b[0],H(b[0],b[1])-.4,b[1]);g.rotation.y=atan2(-b[3],b[2])+PI/2;cena.add(g);const s=new THREE.Shape(),m=M.tijolo.clone(),t=c=>{const q=c.clone();q.repeat.set(.42,.42);q.needsUpdate=true;return q};m.map=t(m.map);m.normalMap=t(m.normalMap);

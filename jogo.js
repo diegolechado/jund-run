@@ -8,9 +8,12 @@ const FATOS=[ // marco, nome, texto
  ['catedral','Catedral Nossa Senhora do Desterro','A história começa em 1651, com uma capela. Em 1886, a igreja ganhou o estilo neogótico atual, em projeto de Ramos de Azevedo. É a sede da Diocese de Jundiaí, criada em 1966.'],
  ['gabinete','Gabinete de Leitura Ruy Barbosa','Criado por um grupo de operários, teve o estatuto aprovado em 1908. Foi a primeira biblioteca pública da cidade.'],
  ['ponte','Ponte Torta','Erguida entre 1886 e 1888 sobre o Rio Guapeva, com cerca de 50 mil tijolos. Por ela passavam os bondes puxados por animais que ligavam a estação de trem ao Centro.'],
+ ['pinacoteca','Pinacoteca Diógenes Duarte Paes','Prédio projetado por Ramos de Azevedo e inaugurado em 1896 como Grupo Escolar Siqueira de Moraes. Depois foi biblioteca e, desde 2008, abriga a Pinacoteca.'],
+ ['camara','Câmara Municipal de Jundiaí','Ocupa esta sede desde 30 de janeiro de 1971, em projeto do arquiteto Jon Adoni Maitrejan. Fica na Esplanada Monte Castelo, o popular "Escadão".'],
  ['poly','Teatro Polytheama','Inaugurado em 13 de dezembro de 1911, virou cineteatro em 1928 e fechou em 1975. Reabriu em 1996, com projeto que partiu da arquiteta Lina Bo Bardi.'],
  ['solar','Solar do Barão','Casarão de taipa de pilão de 1862, residência de Antônio de Queiroz Telles, o Barão de Jundiaí. Hoje abriga o Museu Histórico e Cultural.'],
  ['bento','Mosteiro de São Bento','A igreja fica no Largo de São Bento, no alto do Centro histórico, e faz parte das caminhadas de patrimônio da cidade.'],
+ ['maraba','Cine Marabá','Cinema que marcou época na Rua do Rosário. Os cinemas de rua do Centro viveram seu auge entre as décadas de 1950 e 1980.'],
 ];
 const EXTRA=[['Serra do Japi','As montanhas no horizonte usam o relevo real da região, na escala correta. A serra fica a sudoeste do Centro e passa de 1.200 metros de altitude.'],['Jundiaí','A povoação foi elevada à categoria de vila em 14 de dezembro de 1655. O circuito varia de 709 a 766 metros de altitude: o Centro fica no alto e o Rio Guapeva corre embaixo.']];
 $('lista').innerHTML=[...FATOS.map(f=>f.slice(1)),...EXTRA].map(([n,t])=>`<article><h3>${n}</h3><p>${t}</p></article>`).join('');
@@ -101,6 +104,8 @@ function preparaPainel(){
   c.strokeStyle='#fff';c.lineWidth=9;c.lineJoin='round';c.beginPath();P.forEach((p,i)=>i%3||c.lineTo(...mp(p.x,p.z)));c.closePath();c.stroke();
   for(const f of FATOS){const b=CID.marcos[f[0]],[x,z]=mp(b[0],b[1]);c.fillStyle='#ffd84a';c.fillRect(x-6,z-6,12,12)}
   GAT=FATOS.map(f=>{const b=CID.marcos[f[0]];let m=1e9,k=0;P.forEach((p,i)=>{if(f[0]=='catedral'&&i>N/2)return;const d=hypot(p.x-b[0],p.z-b[1]);if(d<m){m=d;k=i}});return[f[0]=='catedral'?wrap(-2):wrap(k-26),f]});
+  // marcos vizinhos: adianta a ficha do primeiro, para dar tempo de ler
+  GAT.sort((a,b)=>a[0]-b[0]);for(let i=GAT.length-3;i>=0;i--)GAT[i][0]=min(GAT[i][0],GAT[i+1][0]-42);
 }
 function painel(){
   $('kmh').textContent=round(abs(S.vf)*3.6);const tour=mode=='tour';$('tempos').hidden=tour;$('hud').classList.toggle('corrida',!tour);$('agora').textContent=fmt(S.t);$('volta').textContent='Volta '+(S.lap+1);$('melhor').textContent=best==null?'Sem recorde':'Melhor '+fmt(best);
